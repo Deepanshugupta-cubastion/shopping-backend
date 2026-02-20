@@ -1,27 +1,30 @@
-const express  = require('express');
-const dotenv   = require('dotenv');
+const express = require('express');
+const dotenv = require('dotenv');
 
 dotenv.config();
 
 const { connectDB, sequelize } = require('./config/db');
+const cors = require('cors');
 const app = express();
 
+
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const registrationRoutes = require('./routes/registrationRoutes');
-const loginRoutes        = require('./routes/loginRoutes');
+const loginRoutes = require('./routes/loginRoutes');
 
 app.use('/api/register', registrationRoutes);
-app.use('/api/login',    loginRoutes);
+app.use('/api/login', loginRoutes);
 
 app.get('/', (req, res) => {
     res.json({
-        success:   true,
-        message:   ' Shopping Website API',
+        success: true,
+        message: ' Shopping Website API',
         endpoints: {
             register: 'POST /api/register',
-            login:    'POST /api/login',
+            login: 'POST /api/login',
         },
     });
 });

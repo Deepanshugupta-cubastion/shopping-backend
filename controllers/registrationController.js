@@ -1,9 +1,25 @@
 const registrationService = require('../services/registrationService');
+const jwt = require('jsonwebtoken');
+const CryptoJS = require('crypto-js');
+const { ENCRYPTION_KEY } = require('../config/env');
 
 const registerUser = async (req, res) => {
     try {
-        const { name, phoneNo, address, age, email, password } = req.body;
+        let name, phoneNo, address, age, email, password;
 
+        if (req.body.payload) {
+            try {
+                const bytes = CryptoJS.AES.decrypt(req.body.payload, ENCRYPTION_KEY);
+                const decryptedData = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+                ({ name, phoneNo, address, age, email, password } = decryptedData);
+            } catch (error) {
+                return res.status(400).json({ success: false, message: 'Invalid encrypted payload' });
+            }
+        } else {
+            ({ name, phoneNo, address, age, email, password } = req.body);
+        }
+
+        // 1. Validate all required fields
         if (!name && !phoneNo && !address && !age && !email && !password) {
             return res.status(400).json({
                 success: false,
@@ -67,6 +83,8 @@ const registerUser = async (req, res) => {
             });
         }
 
+        
+
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return res.status(400).json({
                 success: false,
@@ -74,14 +92,29 @@ const registerUser = async (req, res) => {
             });
         }
 
-        
 
+
+        // 2. Register user (hashes password in service/model hook)
         const newUser = await registrationService.registerUser({ name, phoneNo, address, age, email, password });
+
+        // 3. Generate JWT token
+        const token = jwt.sign(
+            {
+                id: newUser.id,
+                name: newUser.name,
+                email: newUser.email,
+                phoneNo: newUser.phoneNo,
+                address: newUser.address,
+                age: newUser.age
+            },
+            process.env.JWT_SECRET || 'MyJwtSecretKey567',
+            { expiresIn: '1h' }
+        );
 
         return res.status(201).json({
             success: true,
             message: 'User registered successfully',
-            data:    newUser,
+            token: token,
         });
 
     } catch (err) {
